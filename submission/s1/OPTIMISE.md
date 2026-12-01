@@ -1,7 +1,5 @@
 # Thử nghiệm tối ưu S1
 
-> Bản nháp có AI hỗ trợ, tổng hợp kết quả đo trên Colab Tesla T4.
-
 ## Baseline
 
 Profile train ghi trung vị **6,20 ms chờ dữ liệu** và **17,13 ms cho truyền dữ liệu cộng tính toán** mỗi bước. Profile gộp truyền dữ liệu với tính toán, nên hai số này chỉ cho biết nhóm nào chiếm nhiều thời gian hơn. Lượt `change-me` có cùng hash pipeline với baseline và được xem là một lần chạy lặp. [Profile](../../results/s1/profile_baseline_summary.json) · [Baseline](../../results/s1/bench_baseline.json) · [Lượt lặp](../../results/s1/bench_change-me.json)

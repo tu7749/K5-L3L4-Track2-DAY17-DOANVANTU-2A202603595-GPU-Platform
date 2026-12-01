@@ -1,7 +1,5 @@
 # Phân tích S2
 
-> Bản nháp có AI hỗ trợ, phân tích các số đo đã lưu trên Mac.
-
 ## Dự đoán và matrix
 
 File dự đoán được commit trước matrix với 8 worker. Chín dự đoán và phần lý do còn để mặc định, vì vậy không có dự đoán định lượng để đối chiếu. Matrix có đủ 12 ô. Bảng lấy thời gian tuần tự chia cho thời gian của từng chế độ. [Dự đoán đã lưu](predictions.yaml) · [Kết quả matrix](../../results/s2/matrix.json)

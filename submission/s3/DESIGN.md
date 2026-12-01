@@ -1,7 +1,5 @@
 # Thiết kế dịch vụ phân loại ảnh kiện hàng
 
-> Bản nháp có AI hỗ trợ dựa trên số đo lab và các giả định trong design.yaml.
-
 ## 1. Ứng dụng và tải
 
 Nhân viên kho chụp ảnh kiện hàng và nhận nhãn phân loại để tiếp tục thao tác. Kịch bản tăng từ 1 lên 100 điểm quét. Giờ cao điểm, mỗi điểm gửi một ảnh mỗi 10 giây, tương đương 10 request/giây. Tải trung bình giả định là 2 request/giây. Mục tiêu p95 đầu cuối là 200 ms để phản hồi trong lúc nhân viên còn ở trạm quét. Tải và SLO là giả định cần đối chiếu với dữ liệu ca làm thực tế. [Thông số thiết kế](design.yaml)
