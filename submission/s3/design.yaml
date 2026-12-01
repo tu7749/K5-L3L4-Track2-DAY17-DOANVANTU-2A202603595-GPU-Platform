@@ -1,0 +1,55 @@
+# Section 3 · machine-readable half of your design. The checker recomputes every number here.
+# Your DESIGN file (Markdown, PDF, slides, a drawn diagram — your choice) explains WHY.
+app:
+  name: "Phân loại ảnh kiện hàng"
+  one_line: "Nhân viên kho gửi ảnh kiện hàng để nhận nhãn phân loại từ mô hình."
+load:
+  peak_rps: 10
+  peak_to_avg: 5
+  slo_p95_ms: 200
+  assumption_why: "Giả định tăng từ 1 lên 100 điểm quét. Mỗi điểm gửi một ảnh mỗi 10 giây lúc cao điểm. Trung bình toàn hệ thống là 2 ảnh/giây. Mục tiêu p95 đầu cuối 200 ms để nhân viên nhận nhãn trong lúc quét."
+tiers:                # one entry per tier; add as many as your architecture has
+  - name: "Tiền xử lý ảnh"
+    kind: Deployment
+    bound: cpu
+    load_share: 1.0   # fraction of peak_rps that reaches this tier
+    per_replica_rps: 12.5  # Giả định xử lý tuần tự, khoảng 80 ms mỗi ảnh.
+    target_util: 0.7
+    replicas_peak: 2
+    replicas_min: 1
+    latency_s: 0.08  # Giả định thời gian trung bình trong tầng.
+    in_flight: 0.8
+    cold_start_s: 3  # Giả định khi node đã chạy. Ở tải đỉnh có 10 × 3 = 30 request đến trong thời gian này.
+    scale_signal: cpu
+    gpu: {type: none, per_replica: 0, sharing: none}   # sharing: dedicated | time-slicing | mps | mig | none
+  - name: "Suy luận mô hình"
+    kind: Deployment
+    bound: gpu
+    load_share: 1.0
+    per_replica_rps: 40  # Giả định năng lực phục vụ batch nhỏ, cần kiểm chứng bằng thử tải.
+    target_util: 0.7
+    replicas_peak: 1
+    replicas_min: 1
+    latency_s: 0.035  # Giả định thời gian trung bình gồm gom batch và suy luận.
+    in_flight: 0.35
+    cold_start_s: 15  # Giả định khi node đã chạy. Ở tải đỉnh có 10 × 15 = 150 request đến trong thời gian này.
+    scale_signal: queue_depth
+    gpu: {type: T4, per_replica: 1, sharing: dedicated}
+evidence:             # copy from YOUR results files; the checker compares
+  from_s1: {X_gpu_img_s: 2130.8283383568487, T_cold_s: 0.29784191699991425}
+  from_s2: {queue_policy_p95_wait_s: 2, cpu_policy_p95_wait_s: 113}
+cost:
+  gpu_hour_usd: 0.50  # Đơn giá giả định để minh họa, tính riêng GPU.
+  gpu_hours_per_day_min: 24
+  gpu_hours_per_day_peak: 24
+  usd_per_1k_requests: 0.0694444444  # 0,50 × 24 / (2 × 86.400 / 1.000).
+failure_modes:
+  - what: "Camera gửi ảnh hỏng hoặc định dạng không hỗ trợ."
+    detect: "Theo dõi tỷ lệ lỗi giải mã ảnh theo mã camera."
+    respond: "Trả lỗi rõ ràng cho điểm quét và yêu cầu chụp lại."
+  - what: "Đợt quét dồn làm đầy hàng đợi trước tầng GPU."
+    detect: "Theo dõi độ dài hàng đợi và tuổi của yêu cầu lâu nhất."
+    respond: "Giới hạn hàng đợi, trả 429 khi đầy và cho điểm quét thử lại với backoff."
+  - what: "Pod GPU không nạp được checkpoint mới."
+    detect: "Theo dõi lỗi nạp trọng số và thời gian pod chưa Ready."
+    respond: "Giữ pod mới ngoài luồng phục vụ và rollback về image đã kiểm chứng."

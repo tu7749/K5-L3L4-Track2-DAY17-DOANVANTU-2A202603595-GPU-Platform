@@ -1,0 +1,33 @@
+# Image mẫu. Thay bằng image phục vụ mô hình có endpoint /readyz trước khi triển khai.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parcel-inference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: parcel-inference
+  template:
+    metadata:
+      labels:
+        app: parcel-inference
+    spec:
+      nodeSelector:
+        accelerator: nvidia-t4
+      containers:
+        - name: inference
+          image: registry.example.com/lab17/parcel-inference:batch32
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+          # /readyz trả 503 đến khi checkpoint đã nạp lên GPU và warm-up thành công.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+            timeoutSeconds: 1
